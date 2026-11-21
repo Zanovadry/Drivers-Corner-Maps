@@ -1,0 +1,5 @@
+{
+  "packs": [
+    { "id": "poland", "name": "Polska", "geofabrik": "europe/poland" }
+  ]
+}

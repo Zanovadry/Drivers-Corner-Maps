@@ -1,0 +1,31 @@
+# Checks the pack builder on every push and pull request, without downloading real data.
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: mvn -B -q package
+      - name: Build and check a pack from the made-up extract
+        run: |
+          mkdir -p out
+          python scripts/make_test_extract.py out/test.osm.pbf
+          java -Xmx2g -jar target/map-packs-1-with-deps.jar --osm_path=out/test.osm.pbf --output=out/test.pmtiles --tmpdir=out/tmp --pack_id=test --pack_name=Test
+          python scripts/check_pack.py out/test.pmtiles --test-extract
+          echo '{"packs":[{"id":"test","name":"Test","geofabrik":"none"}]}' > out/test-packs.json
+          python scripts/write_index.py out/test-packs.json out out/index.json
