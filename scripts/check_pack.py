@@ -11,6 +11,7 @@ import argparse
 import collections
 import gzip
 import json
+import os
 import sys
 
 import mapbox_vector_tile
@@ -22,6 +23,8 @@ SCHEMA_VERSION = "1"
 # panning stutter on older phones; over this limit the pack is not published.
 MAX_TILE_BYTES = 1_000_000
 WARN_TILE_BYTES = 400_000
+# GitHub refuses release files of 2 GiB and more; a country this big has to be split into regions.
+MAX_PACK_BYTES = 2**31 - 1
 LAYERS = {"roads", "places", "boundaries"}
 
 
@@ -41,6 +44,10 @@ def main():
     parser.add_argument("path")
     parser.add_argument("--test-extract", action="store_true")
     args = parser.parse_args()
+
+    pack_bytes = os.path.getsize(args.path)
+    if pack_bytes > MAX_PACK_BYTES:
+        fail(f"the pack is {pack_bytes / 1e6:.0f} MB, too big for a GitHub Release")
 
     with open(args.path, "rb") as f:
         reader = Reader(MmapSource(f))
@@ -123,7 +130,7 @@ def check_test_extract(features):
         fail("no motorway at z6 (the test road is too short to survive merging at z4-5)")
 
     places = {f["properties"]["name"]: f["properties"] for f in features[(14, "places")]}
-    if set(places) != {"Testowo", "Wólka", "Zagórze"}:
+    if set(places) != {"Testowo", "Niżankowice", "Ustilug"}:
         fail(f"places {sorted(places)}")
     if places["Testowo"].get("population") != 12345:
         fail(f"population {places['Testowo']}")

@@ -2,7 +2,8 @@
 
 Usage: python scripts/write_index.py packs.json out/ out/index.json
 
-For every pack in packs.json, out/<id>.pmtiles must exist. The app's parser for this file is
+A pack in packs.json without out/<id>.pmtiles is left out of the list, so one country that could not
+be built does not hold back the others. The app's parser for this file is
 src/maps/packIndex.ts in DriversCorner; keep the two in step and bump FORMAT_VERSION on a change
 the app could misread.
 """
@@ -59,7 +60,13 @@ def describe(pack, out_dir):
 def main(packs_path, out_dir, index_path):
     with open(packs_path, encoding="utf-8") as f:
         packs = json.load(f)["packs"]
-    index = {"formatVersion": FORMAT_VERSION, "packs": [describe(pack, out_dir) for pack in packs]}
+    present = [pack for pack in packs if os.path.exists(os.path.join(out_dir, f"{pack['id']}.pmtiles"))]
+    if not present:
+        raise SystemExit(f"no pack in {out_dir}")
+    for pack in packs:
+        if pack not in present:
+            print(f"WARNING: {pack['id']} has no pack file, left out", file=sys.stderr)
+    index = {"formatVersion": FORMAT_VERSION, "packs": [describe(pack, out_dir) for pack in present]}
     with open(index_path, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=2)
         f.write("\n")

@@ -1,5 +1,10 @@
 {
   "packs": [
-    { "id": "poland", "name": "Polska", "geofabrik": "europe/poland" }
+    { "id": "poland", "name": "Polska", "geofabrik": "europe/poland" },
+    { "id": "germany", "name": "Niemcy", "geofabrik": "europe/germany" },
+    { "id": "czechia", "name": "Czechy", "geofabrik": "europe/czech-republic" },
+    { "id": "slovakia", "name": "Słowacja", "geofabrik": "europe/slovakia" },
+    { "id": "lithuania", "name": "Litwa", "geofabrik": "europe/lithuania" },
+    { "id": "ukraine", "name": "Ukraina", "geofabrik": "europe/ukraine" }
   ]
 }
