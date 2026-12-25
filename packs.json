@@ -29,7 +29,6 @@
     { "id": "north-macedonia", "name": "Macedonia Północna", "geofabrik": "europe/macedonia" },
     { "id": "malta", "name": "Malta", "geofabrik": "europe/malta" },
     { "id": "moldova", "name": "Mołdawia", "geofabrik": "europe/moldova" },
-    { "id": "monaco", "name": "Monako", "geofabrik": "europe/monaco" },
     { "id": "germany", "name": "Niemcy", "geofabrik": "europe/germany" },
     { "id": "norway", "name": "Norwegia", "geofabrik": "europe/norway" },
     { "id": "portugal", "name": "Portugalia", "geofabrik": "europe/portugal" },
