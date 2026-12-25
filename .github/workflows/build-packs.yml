@@ -1,7 +1,10 @@
-# Builds every pack in packs.json from the current Geofabrik extract and publishes them, with
-# index.json, as a new GitHub Release. The DriversCorner app downloads from
+# Builds every pack in packs.json from the current Geofabrik extract, each on its own machine, and
+# publishes them, with index.json, as a new GitHub Release. The DriversCorner app downloads from
 # https://github.com/<owner>/<repo>/releases/latest/download/, so the newest release is what
-# phones see; older ones are deleted once three newer exist.
+# phones see and must hold every pack; older ones are deleted once three newer exist.
+#
+# A country that fails keeps its pack from the previous release (a new one is left out), the others
+# are published, and the run ends red so the failure is noticed.
 name: Build map packs
 
 on:
@@ -9,18 +12,24 @@ on:
     # Once a month, on the 2nd at 03:17 UTC (Geofabrik publishes fresh extracts every night).
     - cron: "17 3 2 * *"
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the packs as the newest release (off = only try building them)
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-packs
   cancel-in-progress: false
 
 jobs:
-  build:
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,34 +56,93 @@ jobs:
           python scripts/make_test_extract.py out/test.osm.pbf
           java -Xmx2g -jar target/map-packs-1-with-deps.jar --osm_path=out/test.osm.pbf --output=out/test.pmtiles --tmpdir=out/tmp --pack_id=test --pack_name=Test
           python scripts/check_pack.py out/test.pmtiles --test-extract
-          rm -rf out
 
-      - name: Build every pack
-        run: |
-          set -euo pipefail
-          mkdir -p data out
-          jq -c '.packs[]' packs.json | while read -r row; do
-            id=$(echo "$row" | jq -r .id)
-            path=$(echo "$row" | jq -r .geofabrik)
-            url="https://download.geofabrik.de/${path}-latest.osm.pbf"
-            echo "::group::$id from $url"
-            curl -fsSL --retry 5 -o "data/$id.osm.pbf" "$url"
-            # Geofabrik's checksum names the remote file; compare the hash only.
-            expected=$(curl -fsSL --retry 5 "$url.md5" | cut -d' ' -f1)
-            actual=$(md5sum "data/$id.osm.pbf" | cut -d' ' -f1)
-            if [ "$expected" != "$actual" ]; then echo "md5 mismatch for $id"; exit 1; fi
-            java -Xmx10g -jar target/map-packs-1-with-deps.jar \
-              --osm_path="data/$id.osm.pbf" --output="out/$id.pmtiles" --tmpdir=data/tmp \
-              --pack_id="$id" --pack_name="$(echo "$row" | jq -r .name)"
-            python scripts/check_pack.py "out/$id.pmtiles"
-            rm -rf "data/$id.osm.pbf" data/tmp
-            echo "::endgroup::"
-          done
-          python scripts/write_index.py packs.json out out/index.json
+      - name: List the packs
+        id: ids
+        run: echo "ids=$(jq -c '[.packs[].id]' packs.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builder
+          path: target/map-packs-1-with-deps.jar
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      # Few at a time, to go easy on Geofabrik's free server.
+      max-parallel: 3
+      matrix:
+        id: ${{ fromJSON(needs.prepare.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: builder
+          path: target
+
+      - name: Build the pack
+        run: scripts/build_pack.sh "${{ matrix.id }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pack-${{ matrix.id }}
+          path: out/${{ matrix.id }}.pmtiles
+          retention-days: 3
+          # A pack's tiles are compressed already.
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build]
+    # Also when some countries failed, but never when the builder itself did.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (github.event_name == 'schedule' || inputs.publish) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pack-*
+          path: out
+          merge-multiple: true
+
+      # Stops here when no country was built: then there is nothing new to publish.
+      - name: Take packs that failed from the previous release
+        run: scripts/keep_previous_packs.sh
+
+      - name: Write index.json
+        run: python scripts/write_index.py packs.json out out/index.json
 
       - name: Publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag="packs-$(date -u +%Y-%m-%d-%H%M)"
@@ -87,8 +155,6 @@ jobs:
             --latest
 
       - name: Delete all but the three newest releases
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           gh release list --limit 100 --json tagName,createdAt \
             --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' |

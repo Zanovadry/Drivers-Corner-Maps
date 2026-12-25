@@ -28,8 +28,8 @@ def main(path):
         # OSM readers need nodes sorted by id: the place markers (1..4) first, then a grid of
         # nodes 0..9 x 0..9 with ids 1000 + 10*y + x.
         writer.add_node(node(1, 5, 5, {"place": "town", "name": "Testowo", "population": "12 345"}))
-        writer.add_node(node(2, 1, 8, {"place": "village", "name": "Wólka"}))
-        writer.add_node(node(3, 8, 1, {"place": "hamlet", "name": "Zagórze"}))
+        writer.add_node(node(2, 1, 8, {"place": "village", "name": "Нижанковичі", "name:pl": "Niżankowice"}))
+        writer.add_node(node(3, 8, 1, {"place": "hamlet", "name": "Устилуг"}))
         writer.add_node(node(4, 2, 2, {"place": "island", "name": "Ignored"}))
         for y in range(10):
             for x in range(10):
