@@ -11,11 +11,14 @@ row=$(jq -ce --arg id "$id" '.packs[] | select(.id == $id)' packs.json)
 name=$(jq -r .name <<<"$row")
 url="https://download.geofabrik.de/$(jq -r .geofabrik <<<"$row")-latest.osm.pbf"
 
+# Geofabrik now and then refuses a connection for a moment, which curl does not retry on its own.
+fetch=(curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors)
+
 mkdir -p data out
 echo "$id from $url"
-curl -fsSL --retry 5 -o "data/$id.osm.pbf" "$url"
+"${fetch[@]}" -o "data/$id.osm.pbf" "$url"
 # Geofabrik's checksum names the remote file; compare the hash only.
-expected=$(curl -fsSL --retry 5 "$url.md5" | cut -d' ' -f1)
+expected=$("${fetch[@]}" "$url.md5" | cut -d' ' -f1)
 actual=$(md5sum "data/$id.osm.pbf" | cut -d' ' -f1)
 if [ "$expected" != "$actual" ]; then
   echo "md5 mismatch for $id"
