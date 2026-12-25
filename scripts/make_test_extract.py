@@ -25,12 +25,13 @@ def main(path):
     header.set("osmosis_replication_timestamp", "2026-11-20T21:21:02Z")
     writer = osmium.SimpleWriter(path, header=header, overwrite=True)
     try:
-        # OSM readers need nodes sorted by id: the place markers (1..4) first, then a grid of
+        # OSM readers need nodes sorted by id: the place markers (1..5) first, then a grid of
         # nodes 0..9 x 0..9 with ids 1000 + 10*y + x.
         writer.add_node(node(1, 5, 5, {"place": "town", "name": "Testowo", "population": "12 345"}))
         writer.add_node(node(2, 1, 8, {"place": "village", "name": "Wólka"}))
         writer.add_node(node(3, 8, 1, {"place": "hamlet", "name": "Zagórze"}))
         writer.add_node(node(4, 2, 2, {"place": "island", "name": "Ignored"}))
+        writer.add_node(node(5, 8, 8, {"place": "village", "name": "Устилуг", "name:pl": "Uściług"}))
         for y in range(10):
             for x in range(10):
                 writer.add_node(node(1000 + 10 * y + x, x, y))

@@ -32,7 +32,7 @@ PMTiles, vector tiles (MVT, gzip), zoom 0–14.
 | Layer | Geometry | Attributes |
 |---|---|---|
 | `roads` | line | `class` (motorway, trunk, primary, secondary, tertiary, unclassified, residential, living_street), `link` (1 for slip roads), `ref`, `name` (z12+), `oneway` (1 or -1, z14). At z14 each feature is one OSM way, with the way id as the feature id; below z14 touching pieces are merged |
-| `places` | point | `class` (city, town, village, hamlet), `name`, `population`. All places from z12 |
+| `places` | point | `class` (city, town, village, hamlet), `name` (Polish where OSM has it, else the local one, or an international one where that is not in Latin letters), `population`. All places from z12 |
 | `boundaries` | line | `admin_level` (2 country, 4 voivodeship, 6 county, 7 municipality) |
 
 ## Building on a PC

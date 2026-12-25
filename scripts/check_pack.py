@@ -123,7 +123,7 @@ def check_test_extract(features):
         fail("no motorway at z6 (the test road is too short to survive merging at z4-5)")
 
     places = {f["properties"]["name"]: f["properties"] for f in features[(14, "places")]}
-    if set(places) != {"Testowo", "Wólka", "Zagórze"}:
+    if set(places) != {"Testowo", "Wólka", "Zagórze", "Uściług"}:
         fail(f"places {sorted(places)}")
     if places["Testowo"].get("population") != 12345:
         fail(f"population {places['Testowo']}")

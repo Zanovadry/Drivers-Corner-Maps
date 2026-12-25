@@ -61,7 +61,7 @@ public final class DriversCornerProfile implements Profile {
         .setId(source.id())
         .setMinZoom(place.get().minZoom())
         .setAttr("class", place.get().placeClass())
-        .setAttr("name", source.getString("name"))
+        .setAttr("name", PackSchema.placeName(source.tags()))
         .setAttr("population", population > 0 ? population : null)
         // Bigger places first, so they win the label grid and the renderer's collision checks.
         .setSortKey(place.get().rank() * 1_000_000 - (int) Math.min(population / 10, 999_999))

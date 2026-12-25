@@ -75,4 +75,18 @@ class PackSchemaTest {
         Map.of("type", "boundary", "boundary", "national_park", "admin_level", "4");
     assertTrue(PackSchema.boundaryAdminLevel(park).isEmpty());
   }
+
+  @Test
+  void placesTakeThePolishNameThenAnyLatinOne() {
+    assertEquals("Kraków", PackSchema.placeName(Map.of("name", "Kraków")));
+    assertEquals("Lwów", PackSchema.placeName(Map.of("name", "Львів", "name:pl", "Lwów", "name:en", "Lviv")));
+    assertEquals("Ustyluh", PackSchema.placeName(Map.of("name", "Устилуг", "name:en", "Ustyluh")));
+    assertEquals("Bagrationovsk", PackSchema.placeName(Map.of("name", "Багратионовск", "int_name", "Bagrationovsk")));
+    assertEquals("Košice", PackSchema.placeName(Map.of("name", "Košice", "name:en", "Kosice")));
+  }
+
+  @Test
+  void placesWithNoLatinNameKeepTheirLocalOne() {
+    assertEquals("Нове", PackSchema.placeName(Map.of("name", "Нове", "name:pl", " ", "name:en", "Нове")));
+  }
 }

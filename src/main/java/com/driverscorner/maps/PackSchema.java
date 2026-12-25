@@ -1,5 +1,6 @@
 package com.driverscorner.maps;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -102,6 +103,29 @@ public final class PackSchema {
       return Optional.empty();
     }
     return Optional.ofNullable(PLACES.get(value));
+  }
+
+  /** Where a place's name is looked for, in this order. */
+  private static final List<String> PLACE_NAME_TAGS = List.of("name:pl", "name", "int_name", "name:en");
+
+  /**
+   * The name a place is shown under: Polish where OSM has one, then the local one, then an
+   * international one. Only names in Latin letters count, because the app's map font has no others
+   * and leaves such a place without a name. A place with no Latin name at all keeps its local one.
+   */
+  public static String placeName(Map<String, Object> tags) {
+    for (String tag : PLACE_NAME_TAGS) {
+      if (tags.get(tag) instanceof String name && !name.isBlank() && isLatin(name)) {
+        return name;
+      }
+    }
+    return (String) tags.get("name");
+  }
+
+  private static boolean isLatin(String text) {
+    return text.codePoints()
+        .filter(Character::isLetter)
+        .allMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.LATIN);
   }
 
   /** Population from the OSM tag, or 0 when missing or unreadable (e.g. "ok. 300"). */
